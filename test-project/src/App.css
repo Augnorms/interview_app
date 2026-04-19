@@ -1173,11 +1173,6 @@ body {
   color: white;
 }
 
-.category-btn.ai-canvas {
-  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-  color: white;
-}
-
 .feedback-group.model-answer pre {
   background: #1e1e1e;
   padding: 15px;

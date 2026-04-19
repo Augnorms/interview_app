@@ -1,4 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
+import Editor from 'react-simple-code-editor';
+import { highlight, languages } from 'prismjs/components/prism-core';
+import 'prismjs/components/prism-javascript';
+import 'prismjs/themes/prism-tomorrow.css';
+import { robustParseJSON } from './utils';
 import './AlgoVisualizer.css';
 
 const ALGORITHMS = {
@@ -9,7 +14,11 @@ const ALGORITHMS = {
       icon: '🪟', 
       description: 'Track a subset of data over an array.',
       definition: 'A technique that maintains a window (subset) of an array by moving "start" and "end" pointers. Used to convert O(N²) nested loops into a single O(N) pass.',
-      typicalQuestions: ['Maximum sum subarray of size K', 'Longest substring without repeating characters', 'Smallest subarray with a given sum']
+      typicalQuestions: [
+        { title: 'Maximum sum subarray of size K', statement: 'Given an array of integers and a number K, find the maximum sum of a contiguous subarray of size K.' },
+        { title: 'Longest substring without repeating characters', statement: 'Given a string s, find the length of the longest substring without repeating characters.' },
+        { title: 'Smallest subarray with a given sum', statement: 'Given an array of positive integers and a target sum, find the minimal length of a contiguous subarray whose sum is greater than or equal to the target.' }
+      ]
     },
     { 
       id: 'two-pointers', 
@@ -17,7 +26,11 @@ const ALGORITHMS = {
       icon: '🎯', 
       description: 'Use two indices to scan an array.',
       definition: 'Using two independent pointers that iterate over the data structure at different speeds or from different ends. Extremely effective on sorted arrays.',
-      typicalQuestions: ['Sorted Two Sum (Pair with Target Sum)', 'Remove duplicates from sorted array', 'Container with most water']
+      typicalQuestions: [
+        { title: 'Sorted Two Sum', statement: 'Given an array of integers that is already sorted in non-decreasing order, find two numbers such that they add up to a specific target number.' },
+        { title: 'Remove duplicates from sorted array', statement: 'Given an integer array sorted in non-decreasing order, remove the duplicates in-place such that each unique element appears only once.' },
+        { title: 'Container with most water', statement: 'Given an integer array height where the elements represent vertical lines, find two lines that together with the x-axis form a container that contains the most water.' }
+      ]
     },
     { 
       id: 'hashing', 
@@ -25,7 +38,11 @@ const ALGORITHMS = {
       icon: '🧹', 
       description: 'Count frequencies or check for duplicates.',
       definition: 'Using a collection of keys and values (HashMap/HashSet) for O(1) average time lookups. Critical for tracking frequency, state, or membership.',
-      typicalQuestions: ['Check for duplicates (Contains Duplicate)', 'Group Anagrams', 'First Unique Character in a String']
+      typicalQuestions: [
+        { title: 'Contains Duplicate', statement: 'Given an integer array nums, return true if any value appears at least twice in the array, and return false if every element is distinct.' },
+        { title: 'Group Anagrams', statement: 'Given an array of strings strs, group the anagrams together. You can return the answer in any order.' },
+        { title: 'First Unique Character', statement: 'Given a string s, find the first non-repeating character in it and return its index. If it does not exist, return -1.' }
+      ]
     },
     { 
       id: 'prefix-sum', 
@@ -33,7 +50,11 @@ const ALGORITHMS = {
       icon: '➕', 
       description: 'Fast subarray range sum lookups.',
       definition: 'Preprocessing an array by creating a sequence of partial sums. Allows O(1) time calculation of the sum of any subarray range [L, R].',
-      typicalQuestions: ['Range Sum Query (immutable)', 'Subarray Sum Equals K', 'Find Pivot Index']
+      typicalQuestions: [
+        { title: 'Range Sum Query', statement: 'Given an integer array nums, handle multiple queries that ask for the sum of the elements of nums between indices left and right inclusive.' },
+        { title: 'Subarray Sum Equals K', statement: 'Given an array of integers nums and an integer k, return the total number of subarrays whose sum equals to k.' },
+        { title: 'Find Pivot Index', statement: 'Given an array of integers nums, calculate the pivot index of this array. The pivot index is the index where the sum of all the numbers strictly to the left of the index is equal to the sum of all the numbers strictly to the index\'s right.' }
+      ]
     }
   ],
   intermediate: [
@@ -43,7 +64,11 @@ const ALGORITHMS = {
       icon: '🕸️', 
       description: 'Explore level by level.',
       definition: 'Breadth-First Search: A graph/tree traversal that visits all neighbors at the current depth before moving to the next level. Implemented with a Queue.',
-      typicalQuestions: ['Shortest path in unweighted graph', 'Level Order Traversal', 'Rotting Oranges']
+      typicalQuestions: [
+        { title: 'Shortest path in unweighted graph', statement: 'Given an unweighted graph, a source, and a destination, find the shortest path from source to destination in terms of number of edges.' },
+        { title: 'Level Order Traversal', statement: 'Given the root of a binary tree, return the level order traversal of its nodes\' values. (i.e., from left to right, level by level).' },
+        { title: 'Rotting Oranges', statement: 'You are given an m x n grid where each cell can have one of three values: 0 (empty), 1 (fresh orange), or 2 (rotten orange). Every minute, any fresh orange that is 4-directionally adjacent to a rotten orange becomes rotten. Return the minimum number of minutes that must elapse until no cell has a fresh orange.' }
+      ]
     },
     { 
       id: 'dfs', 
@@ -51,7 +76,11 @@ const ALGORITHMS = {
       icon: '🌲', 
       description: 'Explore branch by branch.',
       definition: 'Depth-First Search: A graph/tree traversal that explores as far as possible along each branch before backtracking. Implemented with Recursion or a Stack.',
-      typicalQuestions: ['Find all paths from Source to Target', 'Connected components (Island Count)', 'Maximum Depth of Binary Tree']
+      typicalQuestions: [
+        { title: 'Find all paths from Source to Target', statement: 'Given a directed acyclic graph (DAG) of n nodes, find all possible paths from node 0 to node n-1 and return them in any order.' },
+        { title: 'Number of Islands', statement: 'Given an m x n 2D binary grid grid which represents a map of 1s (land) and 0s (water), return the number of islands. An island is surrounded by water and is formed by connecting adjacent lands horizontally or vertically.' },
+        { title: 'Maximum Depth of Binary Tree', statement: 'Given the root of a binary tree, return its maximum depth. A binary tree\'s maximum depth is the number of nodes along the longest path from the root node down to the farthest leaf node.' }
+      ]
     }
   ]
 };
@@ -127,11 +156,18 @@ const SNIPPETS = {
   ]
 };
 
-const AlgoVisualizer = ({ onBack }) => {
+const AlgoVisualizer = ({ apiKey, apiProvider, onBack }) => {
   const [selectedAlgo, setSelectedAlgo] = useState(null);
   const [step, setStep] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [history, setHistory] = useState([]);
+  
+  // Practice IDE States
+  const [practiceQuestion, setPracticeQuestion] = useState(null);
+  const [code, setCode] = useState('function solution(nums) {\n  // Write your logic here\n}');
+  const [isGrading, setIsGrading] = useState(false);
+  const [feedback, setFeedback] = useState(null);
+
   const [data, setData] = useState({
     array: [2, 1, 5, 1, 3, 2],
     k: 3,
@@ -182,6 +218,8 @@ const AlgoVisualizer = ({ onBack }) => {
     if (algoId === 'sliding-window') {
       setData(prev => ({
         ...prev,
+        array: [2, 1, 5, 1, 3, 2],
+        k: 3,
         left: 0,
         right: 0,
         windowSum: 0,
@@ -240,7 +278,63 @@ const AlgoVisualizer = ({ onBack }) => {
 
   const handleAlgoSelect = (algo) => {
     setSelectedAlgo(algo);
+    setPracticeQuestion(null);
+    setFeedback(null);
     resetViz(algo.id);
+  };
+
+  const handleGrade = async () => {
+    if (!apiKey) {
+      alert("Please configure your API credentials on the main dashboard first!");
+      return;
+    }
+    setIsGrading(true);
+    setFeedback(null);
+    try {
+      const prompt = `You are a strict, principal algorithm interviewer. Evaluate this submission for the generic topic "${selectedAlgo.name}" addressing the problem: "${practiceQuestion.title}: ${practiceQuestion.statement}".
+      
+      Candidate Code:
+      \`\`\`javascript
+      ${code}
+      \`\`\`
+
+      Respond ONLY with valid JSON in this exact format:
+      {
+        "timeComplexity": "O(N)",
+        "spaceComplexity": "O(1)",
+        "bugFeedback": "Are there any logic bugs or edge cases missed? Explain briefly.",
+        "optimizedCode": "Provide the fully optimal JS solution code here"
+      }
+      Escape all internal double quotes and newlines.`;
+
+      const url = apiProvider === 'groq' ? 'https://api.groq.com/openai/v1/chat/completions' : 'https://api.together.ai/v1/chat/completions';
+      const modelStr = apiProvider === 'groq' ? 'llama-3.1-8b-instant' : 'meta-llama/Llama-3.1-8B-Instruct-Turbo';
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: modelStr,
+          messages: [{ role: 'system', content: 'You are an algorithm grader.' }, { role: 'user', content: prompt }],
+          temperature: 0.2
+        })
+      });
+
+      if (!response.ok) throw new Error("API Grader failed");
+      const respData = await response.json();
+      const rawContent = respData.choices[0].message.content;
+      
+      const parsed = robustParseJSON(rawContent, ['timeComplexity', 'spaceComplexity', 'bugFeedback', 'optimizedCode']);
+      setFeedback(parsed);
+    } catch (err) {
+      console.error(err);
+      alert("Grading failed: " + err.message);
+    } finally {
+      setIsGrading(false);
+    }
   };
 
   const handleStepForward = () => {
@@ -737,14 +831,78 @@ const AlgoVisualizer = ({ onBack }) => {
               <p className="info-text">{selectedAlgo.definition}</p>
             </div>
             <div className="info-section">
-              <h4 className="info-title">❓ Common Interview Questions</h4>
-              <ul className="questions-list">
-                {selectedAlgo.typicalQuestions.map((question, qIdx) => (
-                  <li key={qIdx}>{question}</li>
+              <h4 className="info-title">❓ Select a Challenge to Practice</h4>
+              <div className="questions-list" style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '10px' }}>
+                {selectedAlgo.typicalQuestions.map((questionObj, qIdx) => (
+                  <button 
+                    key={qIdx} 
+                    className={`question-btn ${practiceQuestion?.title === questionObj.title ? 'active' : ''}`}
+                    onClick={() => {
+                        setPracticeQuestion(questionObj);
+                        setFeedback(null);
+                        setCode('function solution(nums) {\n  // Write your logic here\n}');
+                    }}
+                  >
+                    🚀 {questionObj.title}
+                  </button>
                 ))}
-              </ul>
+              </div>
             </div>
           </div>
+
+          {practiceQuestion && (
+              <div className="practice-workspace">
+                 <div className="embedded-editor-container">
+                    <div className="embedded-editor-header">
+                       <div style={{display: 'flex', flexDirection: 'column', gap: '5px'}}>
+                         <span style={{fontWeight: 700}}>📝 {practiceQuestion.title}</span>
+                         <span style={{fontSize: '0.8rem', color: '#94a3b8', whiteSpace: 'normal'}}>{practiceQuestion.statement}</span>
+                       </div>
+                       <span style={{color: '#818cf8', flexShrink: 0, marginLeft: '15px'}}>JavaScript Engine</span>
+                    </div>
+                    <Editor
+                        value={code}
+                        onValueChange={c => setCode(c)}
+                        highlight={c => highlight(c, languages.javascript, 'javascript')}
+                        padding={15}
+                        className="embedded-editor"
+                        style={{
+                            color: '#75a6f6ff',
+                            backgroundColor: '#161616ff',
+                        }}
+                    />
+                    <button 
+                        className="practice-submit-btn" 
+                        onClick={handleGrade} 
+                        disabled={isGrading}
+                    >
+                        {isGrading ? 'Evaluating Time & Space complexity...' : 'Submit & Grade Code'}
+                    </button>
+                 </div>
+
+                 {feedback && (
+                     <div className="practice-feedback-panel">
+                        <div style={{ display: 'flex', gap: '20px' }}>
+                           <div className="feedback-metric">
+                              ⏱️ Time: <span className="metric-badge">{feedback.timeComplexity}</span>
+                           </div>
+                           <div className="feedback-metric">
+                              💾 Space: <span className="metric-badge">{feedback.spaceComplexity}</span>
+                           </div>
+                        </div>
+                        <div style={{ background: 'rgba(0,0,0,0.3)', padding: '15px', borderRadius: '8px', borderLeft: '3px solid #f59e0b', fontSize: '0.95rem' }}>
+                           <strong>Evaluation:</strong> {feedback.bugFeedback}
+                        </div>
+                        <div>
+                           <h4 style={{ margin: '10px 0', color: '#10b981' }}>🌟 Optimal Solution:</h4>
+                           <div className="feedback-optimized-code">
+                               {feedback.optimizedCode}
+                           </div>
+                        </div>
+                     </div>
+                 )}
+              </div>
+          )}
         </div>
       )}
     </div>
@@ -752,3 +910,4 @@ const AlgoVisualizer = ({ onBack }) => {
 };
 
 export default AlgoVisualizer;
+
