@@ -1,12 +1,60 @@
 import { useState, useEffect, useRef } from 'react';
 import './AlgoVisualizer.css';
 
-const ALGORITHMS = [
-  { id: 'sliding-window', name: 'Sliding Window', icon: '🪟', description: 'Technique for tracking a subset of data over an array.' },
-  { id: 'two-pointers', name: 'Two Pointers', icon: '🎯', description: 'Using two indices to scan an array from different ends or speeds.' },
-  { id: 'bfs', name: 'BFS', icon: '🕸️', description: 'Breadth-First Search: Explore level by level.' },
-  { id: 'dfs', name: 'DFS', icon: '🌲', description: 'Depth-First Search: Explore branch by branch.' }
-];
+const ALGORITHMS = {
+  beginner: [
+    { 
+      id: 'sliding-window', 
+      name: 'Sliding Window', 
+      icon: '🪟', 
+      description: 'Track a subset of data over an array.',
+      definition: 'A technique that maintains a window (subset) of an array by moving "start" and "end" pointers. Used to convert O(N²) nested loops into a single O(N) pass.',
+      typicalQuestions: ['Maximum sum subarray of size K', 'Longest substring without repeating characters', 'Smallest subarray with a given sum']
+    },
+    { 
+      id: 'two-pointers', 
+      name: 'Two Pointers', 
+      icon: '🎯', 
+      description: 'Use two indices to scan an array.',
+      definition: 'Using two independent pointers that iterate over the data structure at different speeds or from different ends. Extremely effective on sorted arrays.',
+      typicalQuestions: ['Sorted Two Sum (Pair with Target Sum)', 'Remove duplicates from sorted array', 'Container with most water']
+    },
+    { 
+      id: 'hashing', 
+      name: 'Hashing / Map', 
+      icon: '🧹', 
+      description: 'Count frequencies or check for duplicates.',
+      definition: 'Using a collection of keys and values (HashMap/HashSet) for O(1) average time lookups. Critical for tracking frequency, state, or membership.',
+      typicalQuestions: ['Check for duplicates (Contains Duplicate)', 'Group Anagrams', 'First Unique Character in a String']
+    },
+    { 
+      id: 'prefix-sum', 
+      name: 'Prefix Sum', 
+      icon: '➕', 
+      description: 'Fast subarray range sum lookups.',
+      definition: 'Preprocessing an array by creating a sequence of partial sums. Allows O(1) time calculation of the sum of any subarray range [L, R].',
+      typicalQuestions: ['Range Sum Query (immutable)', 'Subarray Sum Equals K', 'Find Pivot Index']
+    }
+  ],
+  intermediate: [
+    { 
+      id: 'bfs', 
+      name: 'BFS', 
+      icon: '🕸️', 
+      description: 'Explore level by level.',
+      definition: 'Breadth-First Search: A graph/tree traversal that visits all neighbors at the current depth before moving to the next level. Implemented with a Queue.',
+      typicalQuestions: ['Shortest path in unweighted graph', 'Level Order Traversal', 'Rotting Oranges']
+    },
+    { 
+      id: 'dfs', 
+      name: 'DFS', 
+      icon: '🌲', 
+      description: 'Explore branch by branch.',
+      definition: 'Depth-First Search: A graph/tree traversal that explores as far as possible along each branch before backtracking. Implemented with Recursion or a Stack.',
+      typicalQuestions: ['Find all paths from Source to Target', 'Connected components (Island Count)', 'Maximum Depth of Binary Tree']
+    }
+  ]
+};
 
 const SNIPPETS = {
   'sliding-window': [
@@ -53,6 +101,29 @@ const SNIPPETS = {
     "  dfs(node.left);",
     "  dfs(node.right);",
     "}"
+  ],
+  'hashing': [
+    "function findAllDuplicates(arr) {",
+    "  let seen = [], duplicates = [];",
+    "  for (let num of arr) {",
+    "    if (seen.includes(num)) {",
+    "      duplicates.push(num);",
+    "    } else {",
+    "      seen.push(num);",
+    "    }",
+    "  }",
+    "  return duplicates;",
+    "}"
+  ],
+  'prefix-sum': [
+    "function getPrefixSum(arr) {",
+    "  let prefix = new Array(arr.length).fill(0);",
+    "  prefix[0] = arr[0];",
+    "  for (let i = 1; i < arr.length; i++) {",
+    "    prefix[i] = prefix[i-1] + arr[i];",
+    "  }",
+    "  return prefix;",
+    "}"
   ]
 };
 
@@ -80,7 +151,12 @@ const AlgoVisualizer = ({ onBack }) => {
     visited: [],
     queue: [],
     stack: [],
+    seenArray: [],
+    prefixArray: [],
+    currIdx: 0,
     currentLine: 0,
+    isFinished: false,
+    duplicates: [],
     message: "Select an algorithm to begin visualization"
   });
 
@@ -136,6 +212,26 @@ const AlgoVisualizer = ({ onBack }) => {
         stack: [1],
         currentLine: 1,
         message: "Starting DFS from root (1)"
+      }));
+    } else if (algoId === 'hashing') {
+      setData(prev => ({
+        ...prev,
+        array: [3, 1, 4, 1, 5, 9, 3],
+        seenArray: [],
+        currIdx: 0,
+        currentLine: 1,
+        isFinished: false,
+        duplicates: [],
+        message: "Scanning for all duplicates in the array"
+      }));
+    } else if (algoId === 'prefix-sum') {
+      setData(prev => ({
+        ...prev,
+        array: [1, 2, 3, 4, 5],
+        prefixArray: new Array(5).fill(null),
+        currIdx: 0,
+        currentLine: 1,
+        message: "Initializing prefix sum array"
       }));
     }
   };
@@ -292,6 +388,84 @@ const AlgoVisualizer = ({ onBack }) => {
             };
         });
     }
+
+    if (id === 'hashing') {
+        setData(prev => {
+            let { array, seenArray, currIdx, currentLine, duplicates } = prev;
+            if (currIdx >= array.length) {
+                setIsPlaying(false);
+                return { ...prev, isFinished: true, message: `Finished! Found ${duplicates.length} duplicate(s).`, currentLine: 12 };
+            }
+
+            if (currentLine === 1 || currentLine === 9 || currentLine === 10) {
+                return { ...prev, currentLine: 3, message: `Next element: ${array[currIdx]}` };
+            }
+            if (currentLine === 3) {
+                return { ...prev, currentLine: 4, message: `Checking if ${array[currIdx]} is in seen list...` };
+            }
+            if (currentLine === 4) {
+                const isDup = (seenArray || []).includes(array[currIdx]);
+                if (isDup) {
+                    return { ...prev, currentLine: 5, duplicates: [...duplicates, array[currIdx]], message: `Duplicate! ${array[currIdx]} found again.` };
+                }
+                return { ...prev, currentLine: 7, message: `${array[currIdx]} has not been seen before.` };
+            }
+            if (currentLine === 5) {
+                return { ...prev, currentLine: 10, currIdx: currIdx + 1, message: `Added ${array[currIdx]} to duplicates list.` };
+            }
+            if (currentLine === 7) {
+                const nextSeen = [...(seenArray || []), array[currIdx]];
+                return { ...prev, seenArray: nextSeen, currentLine: 8, message: `Marking ${array[currIdx]} as seen.` };
+            }
+            if (currentLine === 8) {
+                return { ...prev, currentLine: 10, currIdx: currIdx + 1, message: "Moving to next number..." };
+            }
+            return prev;
+        });
+    }
+
+    if (id === 'prefix-sum') {
+        setData(prev => {
+            let { array, prefixArray, currIdx, currentLine } = prev;
+            if (currIdx >= array.length && currentLine >= 5) {
+                setIsPlaying(false);
+                return { ...prev, message: "Prefix Sum array complete!", currentLine: 8 };
+            }
+
+            if (currentLine === 1) {
+                return { ...prev, currentLine: 2, message: "Initializing prefix[0] as first element" };
+            }
+            if (currentLine === 2) {
+                let nextPrefix = [...prefixArray];
+                nextPrefix[0] = array[0];
+                return { ...prev, prefixArray: nextPrefix, currentLine: 3, message: `prefix[0] = ${array[0]}` };
+            }
+            if (currentLine === 3 || currentLine === 6) {
+                return { ...prev, currentLine: 4, currIdx: Math.max(1, currIdx), message: `Iterating... index = ${Math.max(1, currIdx)}` };
+            }
+            if (currentLine === 4) {
+                if (currIdx >= array.length) return { ...prev, currentLine: 8, message: "Iteration finished" };
+                return { ...prev, currentLine: 5, message: `Calculating prefix[${currIdx}]` };
+            }
+            if (currentLine === 5) {
+                let nextPrefix = [...prefixArray];
+                const prevSum = nextPrefix[currIdx - 1];
+                const currentVal = array[currIdx];
+                nextPrefix[currIdx] = prevSum + currentVal;
+                return { 
+                    ...prev, 
+                    prefixArray: nextPrefix, 
+                    currentLine: 6, 
+                    message: `prefix[${currIdx}] = prefix[${currIdx-1}] + arr[${currIdx}] = ${prevSum} + ${currentVal} = ${prevSum + currentVal}` 
+                };
+            }
+            if (currentLine === 6) {
+                return { ...prev, currIdx: currIdx + 1, currentLine: 4 };
+            }
+
+            return prev;
+        });
+    }
   };
 
   const handleStepBackward = () => {
@@ -322,35 +496,79 @@ const AlgoVisualizer = ({ onBack }) => {
 
   const renderArray = () => {
     return (
-      <div className="array-container">
-        {data.array.map((val, idx) => {
-          const isLeft = selectedAlgo?.id === 'two-pointers' && idx === data.left;
-          const isRight = selectedAlgo?.id === 'two-pointers' && idx === data.right;
-          const isWindow = selectedAlgo?.id === 'sliding-window' && idx >= data.left && idx <= data.right;
-          
-          return (
-            <div 
-              key={idx} 
-              className={`array-element ${isWindow ? 'active' : ''} ${isLeft || isRight ? 'highlight' : ''}`}
-            >
-              {val}
-              {selectedAlgo?.id === 'two-pointers' && idx === data.left && (
-                <div className="pointer pointer-left">L<div className="pointer-arrow" /></div>
-              )}
-              {selectedAlgo?.id === 'two-pointers' && idx === data.right && (
-                <div className="pointer pointer-right">R<div className="pointer-arrow" /></div>
-              )}
+      <div className="array-container" style={{ flexDirection: 'column', gap: '60px' }}>
+        <div style={{ display: 'flex', gap: '12px', position: 'relative' }}>
+          {data.array.map((val, idx) => {
+            const isLeft = selectedAlgo?.id === 'two-pointers' && idx === data.left;
+            const isRight = selectedAlgo?.id === 'two-pointers' && idx === data.right;
+            const isWindow = selectedAlgo?.id === 'sliding-window' && idx >= data.left && idx <= data.right;
+            const isCurrent = (selectedAlgo?.id === 'hashing' || selectedAlgo?.id === 'prefix-sum') && idx === data.currIdx;
+
+            return (
+              <div 
+                key={idx} 
+                className={`array-element ${isWindow || isCurrent ? 'active' : ''} ${isLeft || isRight ? 'highlight' : ''}`}
+              >
+                {val}
+                {selectedAlgo?.id === 'two-pointers' && idx === data.left && (
+                  <div className="pointer pointer-left">L<div className="pointer-arrow" /></div>
+                )}
+                {selectedAlgo?.id === 'two-pointers' && idx === data.right && (
+                  <div className="pointer pointer-right">R<div className="pointer-arrow" /></div>
+                )}
+                {isCurrent && (
+                  <div className="pointer pointer-left" style={{ background: '#a5b4fc' }}>☝️<div className="pointer-arrow" style={{ borderTopColor: '#a5b4fc' }} /></div>
+                )}
+              </div>
+            );
+          })}
+          {selectedAlgo?.id === 'sliding-window' && (
+             <div 
+               className="window-overlay" 
+               style={{ 
+                 left: `calc(${data.left * 72}px)`,
+                 width: `${(data.right - data.left + 1) * 72 - 12}px`
+               }}
+             />
+          )}
+        </div>
+
+        {selectedAlgo?.id === 'prefix-sum' && (
+          <div style={{ borderTop: '2px dashed rgba(255,255,255,0.1)', paddingTop: '40px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '20px' }}>
+             <div className="map-title">Prefix Sum Array</div>
+             <div style={{ display: 'flex', gap: '12px' }}>
+                {data.prefixArray.map((val, idx) => (
+                  <div key={idx} className={`array-element ${val !== null ? 'highlight' : ''}`}>
+                    {val !== null ? val : '?'}
+                    <div className="array-sub-label">P[{idx}]</div>
+                  </div>
+                ))}
+             </div>
+          </div>
+        )}
+
+        {selectedAlgo?.id === 'hashing' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '30px', width: '100%' }}>
+            <div className="map-container">
+              <div className="map-title" style={{ width: '100%', textAlign: 'center' }}>Seen Elements (History)</div>
+              {data.seenArray.map((val, idx) => (
+                <div key={idx} className="map-row highlight">
+                  <span className="map-val">{val}</span>
+                </div>
+              ))}
+              {data.seenArray.length === 0 && <p style={{ fontSize: '0.8rem', opacity: 0.5 }}>Empty List</p>}
             </div>
-          );
-        })}
-        {selectedAlgo?.id === 'sliding-window' && (
-           <div 
-             className="window-overlay" 
-             style={{ 
-               left: `calc(50% - ${(data.array.length * 72) / 2}px + ${data.left * 72}px)`,
-               width: `${(data.right - data.left + 1) * 72 - 12}px`
-             }}
-           />
+            {data.duplicates.length > 0 && (
+              <div className="map-container" style={{ borderColor: '#f87171' }}>
+                <div className="map-title" style={{ width: '100%', textAlign: 'center', color: '#f87171' }}>Duplicates Found</div>
+                {data.duplicates.map((val, idx) => (
+                  <div key={idx} className="map-row" style={{ background: 'rgba(248, 113, 113, 0.1)', borderColor: '#f87171', border: '1px solid' }}>
+                    <span className="map-val" style={{ color: '#f87171' }}>{val}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         )}
       </div>
     );
@@ -396,21 +614,52 @@ const AlgoVisualizer = ({ onBack }) => {
 
       {!selectedAlgo ? (
         <div className="algo-menu">
-          {ALGORITHMS.map(algo => (
-            <div 
-              key={algo.id} 
-              className="algo-menu-card"
-              onClick={() => handleAlgoSelect(algo)}
-            >
-              <span className="icon">{algo.icon}</span>
-              <h3>{algo.name}</h3>
-              <p>{algo.description}</p>
+          <div className="level-section">
+            <h3>Beginner Level (Foundations)</h3>
+            <div className="algo-grid">
+              {ALGORITHMS.beginner.map(algo => (
+                <div 
+                  key={algo.id} 
+                  className="algo-menu-card"
+                  onClick={() => handleAlgoSelect(algo)}
+                >
+                  <span className="icon">{algo.icon}</span>
+                  <div>
+                    <h4>{algo.name}</h4>
+                    <p>{algo.description}</p>
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
+
+          <div className="level-section">
+            <h3>Intermediate Level</h3>
+            <div className="algo-grid">
+              {ALGORITHMS.intermediate.map(algo => (
+                <div 
+                  key={algo.id} 
+                  className="algo-menu-card"
+                  onClick={() => handleAlgoSelect(algo)}
+                >
+                  <span className="icon">{algo.icon}</span>
+                  <div>
+                    <h4>{algo.name}</h4>
+                    <p>{algo.description}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       ) : (
         <div className="algo-display-area">
           <div className="viz-panel">
+            {data.isFinished && (
+              <div className="finished-banner">
+                <span>🎉</span> Session Complete! Algorithm finished.
+              </div>
+            )}
             <h3 style={{ textAlign: 'center' }}>{selectedAlgo.name} Visualization</h3>
             
             {['bfs', 'dfs'].includes(selectedAlgo.id) ? renderTree() : renderArray()}
@@ -446,6 +695,21 @@ const AlgoVisualizer = ({ onBack }) => {
                 {line}
               </div>
             ))}
+          </div>
+
+          <div className="info-panel">
+            <div className="info-section">
+              <h4 className="info-title">📖 Definition</h4>
+              <p className="info-text">{selectedAlgo.definition}</p>
+            </div>
+            <div className="info-section">
+              <h4 className="info-title">❓ Common Interview Questions</h4>
+              <ul className="questions-list">
+                {selectedAlgo.typicalQuestions.map((question, qIdx) => (
+                  <li key={qIdx}>{question}</li>
+                ))}
+              </ul>
+            </div>
           </div>
         </div>
       )}
