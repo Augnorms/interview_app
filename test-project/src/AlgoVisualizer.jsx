@@ -157,6 +157,8 @@ const AlgoVisualizer = ({ onBack }) => {
     currentLine: 0,
     isFinished: false,
     duplicates: [],
+    isAdding: false,
+    sourceIndices: null,
     message: "Select an algorithm to begin visualization"
   });
 
@@ -440,12 +442,33 @@ const AlgoVisualizer = ({ onBack }) => {
                 nextPrefix[0] = array[0];
                 return { ...prev, prefixArray: nextPrefix, currentLine: 3, message: `prefix[0] = ${array[0]}` };
             }
-            if (currentLine === 3 || currentLine === 6) {
-                return { ...prev, currentLine: 4, currIdx: Math.max(1, currIdx), message: `Iterating... index = ${Math.max(1, currIdx)}` };
+            if (currentLine === 3) {
+                return { 
+                    ...prev, 
+                    currentLine: 4, 
+                    currIdx: 1, 
+                    isAdding: false,
+                    message: `Entering loop... index = 1` 
+                };
+            }
+            if (currentLine === 6) {
+                return { 
+                    ...prev, 
+                    currentLine: 4, 
+                    currIdx: currIdx + 1, 
+                    isAdding: false,
+                    message: `Iterating... next index = ${currIdx + 1}` 
+                };
             }
             if (currentLine === 4) {
-                if (currIdx >= array.length) return { ...prev, currentLine: 8, message: "Iteration finished" };
-                return { ...prev, currentLine: 5, message: `Calculating prefix[${currIdx}]` };
+                if (currIdx >= array.length) return { ...prev, isFinished: true, currentLine: 8, message: "Final Prefix Sum array calculated!" };
+                return { 
+                    ...prev, 
+                    currentLine: 5, 
+                    isAdding: true,
+                    sourceIndices: { arrayIdx: currIdx, prefixIdx: currIdx - 1 },
+                    message: `Gathering arr[${currIdx}] and prefix[${currIdx-1}]` 
+                };
             }
             if (currentLine === 5) {
                 let nextPrefix = [...prefixArray];
@@ -456,7 +479,8 @@ const AlgoVisualizer = ({ onBack }) => {
                     ...prev, 
                     prefixArray: nextPrefix, 
                     currentLine: 6, 
-                    message: `prefix[${currIdx}] = prefix[${currIdx-1}] + arr[${currIdx}] = ${prevSum} + ${currentVal} = ${prevSum + currentVal}` 
+                    isAdding: true, // Keep adding true to show the result bubble
+                    message: `Logic: ${prevSum} + ${currentVal} = ${prevSum + currentVal}` 
                 };
             }
             if (currentLine === 6) {
@@ -507,7 +531,7 @@ const AlgoVisualizer = ({ onBack }) => {
             return (
               <div 
                 key={idx} 
-                className={`array-element ${isWindow || isCurrent ? 'active' : ''} ${isLeft || isRight ? 'highlight' : ''}`}
+                className={`array-element ${isWindow || isCurrent ? 'active' : ''} ${isLeft || isRight ? 'highlight' : ''} ${data.isAdding && data.sourceIndices?.arrayIdx === idx ? 'source-pulse' : ''}`}
               >
                 {val}
                 {selectedAlgo?.id === 'two-pointers' && idx === data.left && (
@@ -534,11 +558,16 @@ const AlgoVisualizer = ({ onBack }) => {
         </div>
 
         {selectedAlgo?.id === 'prefix-sum' && (
-          <div style={{ borderTop: '2px dashed rgba(255,255,255,0.1)', paddingTop: '40px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '20px' }}>
-             <div className="map-title">Prefix Sum Array</div>
+          <div className="prefix-flow-container">
+             {data.isAdding && data.sourceIndices && (
+               <div className="math-bubble" style={{ left: `calc(${data.sourceIndices.arrayIdx * 72}px + 36px)`, top: '0px' }}>
+                 {data.prefixArray[data.sourceIndices.prefixIdx]} + {data.array[data.sourceIndices.arrayIdx]} = {data.prefixArray[data.sourceIndices.prefixIdx] + data.array[data.sourceIndices.arrayIdx]}
+               </div>
+             )}
+             <div className="map-title" style={{ marginBottom: '10px' }}>Prefix Sum Array</div>
              <div style={{ display: 'flex', gap: '12px' }}>
                 {data.prefixArray.map((val, idx) => (
-                  <div key={idx} className={`array-element ${val !== null ? 'highlight' : ''}`}>
+                  <div key={idx} className={`array-element ${val !== null ? 'highlight' : ''} ${data.isAdding && data.sourceIndices?.prefixIdx === idx ? 'source-pulse' : ''}`}>
                     {val !== null ? val : '?'}
                     <div className="array-sub-label">P[{idx}]</div>
                   </div>
