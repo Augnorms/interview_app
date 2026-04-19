@@ -3,6 +3,7 @@ import { analyzeAnswer } from './feedback';
 import DocumentUploader from './DocumentUploader';
 import DailyTopicsUploader from './DailyTopicsUploader';
 import CodingModule from './CodingModule';
+import AlgoVisualizer from './AlgoVisualizer';
 import './App.css';
 
 const CATEGORIES = {
@@ -450,8 +451,18 @@ function App() {
                 AI & Machine Learning
                 <span className="count">Python, ML Basics, Neural Networks</span>
               </button>
+              <button
+                className="category-btn visualizer"
+                onClick={() => handleCategorySelect('visualizer')}
+              >
+                <span className="icon">🎨</span>
+                Algorithm Toolbox
+                <span className="count">Visualize Window, Pointers, Trees</span>
+              </button>
             </div>
           </div>
+        ) : category === 'visualizer' ? (
+          <AlgoVisualizer onBack={handleRestart} />
         ) : category === 'coding' ? (
           <CodingModule apiKey={apiKey} apiProvider={apiProvider} onBack={handleRestart} />
         ) : !difficulty ? (

@@ -1168,6 +1168,11 @@ body {
   color: white;
 }
 
+.category-btn.visualizer {
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  color: white;
+}
+
 .feedback-group.model-answer pre {
   background: #1e1e1e;
   padding: 15px;
