@@ -4,6 +4,7 @@ import DocumentUploader from './DocumentUploader';
 import DailyTopicsUploader from './DailyTopicsUploader';
 import CodingModule from './CodingModule';
 import AlgoVisualizer from './AlgoVisualizer';
+import AIConceptVisualizer from './AIConceptVisualizer';
 import './App.css';
 
 const CATEGORIES = {
@@ -459,10 +460,20 @@ function App() {
                 Algorithm Toolbox
                 <span className="count">Visualize Window, Pointers, Trees</span>
               </button>
+              <button
+                className="category-btn ai-canvas"
+                onClick={() => handleCategorySelect('ai-canvas')}
+              >
+                <span className="icon">🧠</span>
+                AI Concept Canvas
+                <span className="count">Dynamic visual explanations</span>
+              </button>
             </div>
           </div>
         ) : category === 'visualizer' ? (
           <AlgoVisualizer onBack={handleRestart} />
+        ) : category === 'ai-canvas' ? (
+          <AIConceptVisualizer apiKey={apiKey} apiProvider={apiProvider} onBack={handleRestart} />
         ) : category === 'coding' ? (
           <CodingModule apiKey={apiKey} apiProvider={apiProvider} onBack={handleRestart} />
         ) : !difficulty ? (
