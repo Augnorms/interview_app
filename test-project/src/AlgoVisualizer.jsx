@@ -192,9 +192,9 @@ const AlgoVisualizer = ({ onBack }) => {
     } else if (algoId === 'two-pointers') {
       setData(prev => ({
         ...prev,
-        array: [1, 2, 3, 4, 6, 8, 9],
+        array: [1, 2, 3, 4, 6, 8],
         left: 0,
-        right: 6,
+        right: 5,
         target: 10,
         currentLine: 1,
         message: "Looking for two numbers that sum to 10"
@@ -301,13 +301,18 @@ const AlgoVisualizer = ({ onBack }) => {
       setData(prev => {
         let { left, right, array, target, currentLine } = prev;
         
-        if (left >= right) {
+        if (currentLine === 5 || currentLine === 9 || prev.isFinished) {
             setIsPlaying(false);
-            return { ...prev, message: "No pair found", currentLine: 10 };
+            return prev;
+        }
+
+        if (left >= right && currentLine === 3) {
+            setIsPlaying(false);
+            return { ...prev, isFinished: true, message: "No pair found", currentLine: 9 };
         }
 
         // Granular state machine for Two Pointers
-        if (currentLine === 1 || currentLine === 9) {
+        if (currentLine === 1 || currentLine === 10) {
             return { ...prev, currentLine: 2, message: "Initializing pointers" };
         }
         if (currentLine === 2) {
@@ -320,7 +325,7 @@ const AlgoVisualizer = ({ onBack }) => {
             const sum = array[left] + array[right];
             if (sum === target) {
                 setIsPlaying(false);
-                return { ...prev, currentLine: 5, message: `Match Found! ${sum} === ${target}` };
+                return { ...prev, currentLine: 5, isFinished: true, message: `Match Found! ${sum} === ${target}` };
             }
             if (sum < target) return { ...prev, currentLine: 6, message: `Sum (${sum}) < Target (${target}) -> Need larger sum` };
             return { ...prev, currentLine: 7, message: `Sum (${sum}) > Target (${target}) -> Need smaller sum` };
